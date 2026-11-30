@@ -97,6 +97,14 @@ Template and campaign content uses single-brace placeholders such as `{first_nam
 
 > Tracking routes live in `src/Http/email-tracking-routes.php` and are registered **outside** the `web` middleware group so they work from any email client.
 
+## Click tracking
+
+Each tracked link carries a signature for the recipient and the original HTTP or HTTPS destination. The signature has no expiry. Editing the link invalidates the signature. Deleting the recipient makes the link return HTTP 404.
+
+**Upgrade impact.** Unsigned click links in email campaigns delivered before the signing update return HTTP 403 after the upgrade.
+
+Restart the campaign queue workers when deploying the web update. Set `APP_URL` to the public HTTPS URL and use the same `APP_KEY` on the workers and web servers. Open a link from a worker-generated test email through that hostname and confirm it reaches the intended destination.
+
 ## Scheduled Command
 
 ```bash

@@ -4,7 +4,7 @@
 
 ## Overview
 
-The SMS marketing module sends broadcast SMS campaigns to subscribed CRM contacts via the [ClickSend](https://clicksend.com/?u=47224) HTTP API. Campaigns can be drafted, scheduled, and sent. Click tracking is captured via shortened redirect URLs, and unsubscribes are honoured against the contact's phone subscription flag.
+The SMS marketing module sends broadcast SMS campaigns to subscribed CRM contacts via the [ClickSend](https://clicksend.com/?u=47224) HTTP API. Campaigns can be drafted, scheduled, and sent. Click tracking is captured via signed tracking links, and unsubscribes are honoured against the contact's phone subscription flag.
 
 The module is enabled via the `sms-marketing` entry in the [`modules`](/configuration#optional-modules) configuration array and is gated by the `@hassmsmarketingenabled` Blade directive.
 
@@ -59,6 +59,14 @@ Placeholders use single braces, such as `{first_name}`. Since 2.7.0 the SMS rend
 5. Each rendered message has its links rewritten through `/p/sms/c/{token}` for click tracking and includes an unsubscribe path at `/p/sms/u/{token}`.
 
 > Tracking routes live in `src/Http/email-tracking-routes.php` (shared with email tracking) and are registered **outside** the `web` middleware group so SMS click links work without a session.
+
+## Click tracking
+
+Each tracked link carries a signature for the recipient and the original HTTP or HTTPS destination. The signature has no expiry. Editing the link invalidates the signature. Deleting the recipient makes the link return HTTP 404. The segment estimate includes the signature on each tracked link.
+
+**Upgrade impact.** Unsigned click links in SMS campaigns delivered before the signing update return HTTP 403 after the upgrade.
+
+Restart the campaign queue workers when deploying the web update. Set `APP_URL` to the public HTTPS URL and use the same `APP_KEY` on the workers and web servers. Open a link from a worker-generated test SMS through that hostname and confirm it reaches the intended destination.
 
 ## ClickSend Configuration
 
