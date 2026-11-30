@@ -213,6 +213,10 @@ $order = Order::create([
 ]);
 ```
 
+### Creating an Order from a Quote
+
+Since 2.7.3 an order created from a [quote](/quotes) starts with the quote's reference and the organization's billing and shipping addresses, preferring the primary address of each type ([#157](https://github.com/venturedrake/laravel-crm/issues/157)). The order gets its own copies of the addresses, so editing them never changes the organization's. Before, the order form started with an empty reference and no addresses.
+
 ## Searching & Filtering
 
 Searchable by `reference`, `order_id`, and associated person/organisation names. Filterable by `user_owner_id` and `labels.id`.

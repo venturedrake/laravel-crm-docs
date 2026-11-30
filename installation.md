@@ -7,7 +7,7 @@
 - PHP ^8.2
 - MySQL 5.7+ / MariaDB 10.2.7+
 - Laravel 11, 12, or 13
-- Livewire 3 or 4
+- Livewire 3.8.6+ or 4.4.8+ (since 2.7.1; earlier releases allowed any Livewire 3 or 4)
 - Guzzle 7 or 8
 
 > **Note:** Guzzle 8 is supported from 2.4.5. The package's own constraint still lists Guzzle 6, but Laravel 11 and later require Guzzle `^7.8.2`, so in practice it is 7 or 8. If you also want the Xero integration, its package holds your app on Guzzle 7 — see [Optional Integrations](#optional-integrations).

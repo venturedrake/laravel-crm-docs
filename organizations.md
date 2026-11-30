@@ -68,6 +68,16 @@ $org = Organization::create([
 ]);
 ```
 
+## Annual Revenue
+
+Since 2.7.3 the annual revenue input on the organization form saves its value ([#156](https://github.com/venturedrake/laravel-crm/issues/156)). The money input threw on load because the currency script it needs was not bundled, so the value never reached the server. The fix ships in the rebuilt `app-*.js`, so it only applies once `php artisan laravelcrm:upgrade` (or the composer hook) has republished the assets. See the [Upgrade Guide](/upgrading#assets-rebuilt).
+
+The form prefix and the show page use the CRM currency rather than always showing `$` ([#155](https://github.com/venturedrake/laravel-crm/issues/155)). An organization with no revenue opens the edit form with the field empty rather than `0`, so saving it leaves `annual_revenue` `null`. A published `organization-form` or `organization-show` view keeps the `$` until you re-publish it.
+
+## Importing
+
+Since 2.7.3 the **Download sample CSV** button on the import page downloads the file ([#153](https://github.com/venturedrake/laravel-crm/issues/153)). Before, Livewire's `wire:navigate` fetched the CSV and replaced the page with it. The same fix applies to the [people](/people#importing) and [user](/users#importing) import pages. A published `livewire/organizations/organization-import.blade.php` keeps the old behaviour until you re-publish it.
+
 ## Validation and Deleting
 
 Since 2.7.0 the organization form, and the lead, deal, quote and order forms that can create one, check the format of email addresses and phone numbers. See [People → Email and Phone Validation](/people#email-and-phone-validation).

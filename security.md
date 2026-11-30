@@ -82,6 +82,16 @@ Record content that users type is escaped wherever it is rendered, with its line
 
 A published view keeps the old, unescaped output until you re-publish it. The views are `livewire/notes/note-item.blade.php`, `livewire/tasks/task-item.blade.php`, the five `*/pdf.blade.php` document views and every file under `pdfs/`. See the [Upgrade Guide](/upgrading#views-to-re-publish).
 
+## Attachment Storage
+
+Before 2.7.1 the **Files** tab stored attachments on `filesystems.default`, which may be a public disk, and the legacy files component accepted any file type. Since 2.7.1 every upload is checked by content-detected MIME type and by extension against an allow-list, limited to 10 MB, and stored on the private disk named by `laravel-crm.attachments.disk` (default `local`). See [Files → Storage and Validation](/files#storage-and-validation).
+
+Livewire stages uploads on its own temporary disk before the CRM sees them, so set `temporary_file_upload.disk` in `config/livewire.php` to a private disk as well. Follow [Secure CRM attachment storage before upgrading](/upgrading#secure-crm-attachment-storage-before-upgrading) before you deploy 2.7.1 or later.
+
+## Campaign Click Links
+
+Since 2.7.2 email and SMS campaign click links are signed. Each signature binds the recipient and the destination to the campaign channel, so a click link cannot be edited to redirect somewhere else or to record a click for another recipient. Unsigned links delivered before the upgrade return HTTP 403. Restart the campaign queue workers with the web deployment. See [Email Marketing → Click tracking](/email-marketing#click-tracking), [SMS Marketing → Click tracking](/sms-marketing#click-tracking) and the [Upgrade Guide](/upgrading#upgrading-to-272).
+
 ## API Data Scoping
 
 Every foreign key on an API write is validated against the caller's team by the `ScopedExists` rule. The bare Laravel `exists` rule queries the database directly and so bypasses the team scope, which let an authenticated caller reference another tenant's `external_id` and have it accepted. A table with no `team_id` column falls back to a bare `exists` rather than producing a SQL error, and a caller holding no current team is failed rather than passed.

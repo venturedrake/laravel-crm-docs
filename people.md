@@ -115,6 +115,10 @@ An address or number already saved on the record passes as it is, so a value tha
 
 A person created from a lead, deal, quote or order form saves their email with the **work** type ([#144](https://github.com/venturedrake/laravel-crm/issues/144)). Before, it had no type, which then blocked unrelated edits on the person form.
 
+## Importing
+
+Since 2.7.3 the **Download sample CSV** button on the people import page downloads the file ([#153](https://github.com/venturedrake/laravel-crm/issues/153)). Before, Livewire's `wire:navigate` fetched the CSV and replaced the page with it. A published `livewire/people/person-import.blade.php` keeps the old behaviour until you re-publish it. See the [Upgrade Guide](/upgrading#views-changed-in-273).
+
 ## Deleting a Person
 
 Since 2.7.0, deleting a person warns which records still link to them. Those records stay, and show the contact as "Name (deleted)". The same applies to [organizations](/organizations).

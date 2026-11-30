@@ -4,6 +4,126 @@
 
 Two things to read before any upgrade: the **version-specific notes** for the release you are moving to, and [Upgrading Within 2.x](#upgrading-within-2x), which is the same every release. Read the version notes **first** — some releases change who is allowed to do what, and the failure mode is a `403` for a user who could previously click the button.
 
+**Coming from 2.7.0 or earlier?** Follow [Secure CRM attachment storage before upgrading](#secure-crm-attachment-storage-before-upgrading) before you deploy 2.7.1 or later.
+
+## Secure CRM attachment storage before upgrading
+
+Livewire stages a file on its temporary upload disk before the CRM validates the attachment. If the host has served that temporary directory publicly, block anonymous access to it at the web server, CDN or object store now. Keep the access logs, and move suspect files out of the web root before you clean up. Changing a disk affects future uploads only.
+
+1. **Set Livewire's temporary disk in the host application.** In the `temporary_file_upload` section of `config/livewire.php`, set `'disk' => 'local'` or the name of a private shared disk. If the file is missing, publish it with `php artisan livewire:publish --config`. This setting applies to every Livewire uploader in the host, not only the CRM. Check the disk's resolved root in `config/filesystems.php` against the document root, public symlinks and web-server aliases. For object storage, deny anonymous reads on the temporary prefix in both the bucket and any CDN. See [Livewire's upload configuration](https://livewire.laravel.com/docs/3.x/uploads#configuration).
+2. **Choose the permanent disk before rollout.** New CRM attachments are stored on `laravel-crm.attachments.disk`. An unset or blank value means `local`. Set `LARAVEL_CRM_ATTACHMENTS_DISK` to another private disk if you need one. On multi-node or ephemeral hosts, use durable shared storage for attachments, and make sure a staged upload is available to the node that saves it. Check the permanent disk's access settings too. Existing attachments keep downloading from the disk recorded on each row. Review any attachments that were public before, and any cached copies of them, separately. Rebuild the cached configuration on every node. See [Configuration → Attachments](/configuration#attachments).
+3. **Update Livewire with the package.** The attachment rules detect the MIME type from the file contents and check the filename extension separately. They need Livewire 3.8.6 or later on 3.x, or 4.4.8 or later on 4.x, which detect the MIME type from the staged bytes, including on remote disks. If Composer has locked an earlier release, add `livewire/livewire` to the update. See [Laravel's file validation](https://laravel.com/docs/12.x/validation#rule-mimes).
+4. **Verify the deployed paths.** Upload a uniquely named, harmless text document from a record's **Files** tab. In the browser debugger, pause at the upload success callback just before `$wire.save()`. Find the staged object on the private disk and check its contents. From a signed-out client, request the matching unsigned public URL using the object's storage name. Also request the old public temporary URL for a known, harmless file that is there. Both requests should be denied or return a 404. Resume the save, download the attachment from the CRM, and compare its bytes with the original. Delete the test documents afterwards.
+
+See [Files → Storage and Validation](/files#storage-and-validation) for what the CRM checks on each upload.
+
+## Upgrading to 2.7.3
+
+A bug-fix release. The upgrade from 2.7.2 is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+### No migrations or config keys in 2.7.3
+
+This patch adds no migrations, config keys or dependency changes. `laravelcrm:update` advances the `db_version` marker to 2.7.3.
+
+### Assets rebuilt
+
+The fix for money inputs that never saved ([#156](https://github.com/venturedrake/laravel-crm/issues/156)) is in JavaScript, so this release ships a new `app-*.js` build and `manifest.json`. The composer hook (`laravelcrm:upgrade`) republishes them, and `laravelcrm:update` runs it too. If your deploy skips the composer hook, republish the assets with `php artisan laravelcrm:upgrade`. **Until you do, money inputs such as an organization's annual revenue still do not save.** See [Organisations → Annual Revenue](/organizations#annual-revenue).
+
+### Task times are read in the CRM timezone
+
+Task start and due times come from `datetime-local` inputs and are stored as wall-clock time in the CRM timezone (the `timezone` setting). Earlier releases read them back in the app timezone ([#154](https://github.com/venturedrake/laravel-crm/issues/154)). On an install where the two timezones differ, relative times ("due in 2 hours"), overdue badges and the dashboard's upcoming and overdue tasks now show the correct values, and task, call, meeting and lunch reminders fire at the right time. Stored data is not changed. Installs whose CRM timezone matches the app timezone see no difference. See [Tasks → Times and Timezones](/tasks#times-and-timezones).
+
+### Smaller fixes in 2.7.3
+
+- **Delivery PDFs dropped the state and postcode, and printed a raw expected date** ([#151](https://github.com/venturedrake/laravel-crm/issues/151)). See [Deliveries → PDF Generation](/deliveries#pdf-generation).
+- **A delivery created from an order started with an empty shipping address** ([#150](https://github.com/venturedrake/laravel-crm/issues/150)). See [Deliveries → Reference, Contact and Address](/deliveries#reference-contact-and-address).
+- **An order created from a quote started with an empty reference and no addresses** ([#157](https://github.com/venturedrake/laravel-crm/issues/157)). See [Orders → Creating an Order from a Quote](/orders#creating-an-order-from-a-quote).
+- **Organization annual revenue always showed a `$`** ([#155](https://github.com/venturedrake/laravel-crm/issues/155)), and an organization with no revenue saved `0`. See [Organisations → Annual Revenue](/organizations#annual-revenue).
+- **The product index search ignored the product's own SKU** ([#152](https://github.com/venturedrake/laravel-crm/issues/152)). It now matches the base product `code` too. See [Products](/products).
+- **The Download sample CSV buttons on the organization, people and user import pages replaced the page with the CSV** ([#153](https://github.com/venturedrake/laravel-crm/issues/153)). Livewire's `wire:navigate` fetched the file and swapped it in as the page body. The buttons now use `no-wire-navigate`, so the browser downloads the file.
+
+### Views changed in 2.7.3
+
+If you have published views into `resources/views/vendor/laravel-crm`, this release changes these:
+
+| View | What you miss if you keep the old copy |
+|---|---|
+| `deliveries/pdf.blade.php`, `pdfs/bold/delivery.blade.php`, `pdfs/compact/delivery.blade.php`, `pdfs/modern/delivery.blade.php`, `pdfs/professional/delivery.blade.php` | The state and postcode on delivery PDFs, and the expected date in the configured date format |
+| `livewire/organizations/organization-form.blade.php` | The CRM currency symbol on the annual revenue input. A frozen form still shows `$` |
+| `livewire/organizations/organization-show.blade.php` | Annual revenue shown in the CRM currency |
+| `livewire/organizations/organization-import.blade.php`, `livewire/people/person-import.blade.php`, `livewire/users/user-import.blade.php` | The fix that makes **Download sample CSV** download the file. A frozen copy still replaces the page with the CSV |
+
+The task timezone, order and delivery prefill, and product search fixes are PHP-only, so they apply even if you keep frozen views.
+
+## Upgrading to 2.7.2
+
+A security patch release. Email and SMS campaigns now sign their click links. **Unsigned click links in email and SMS campaigns delivered before this release return HTTP 403** as soon as the web application runs 2.7.2. The click is rejected before any analytics are recorded.
+
+The upgrade from 2.7.1 is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+This patch adds no migrations. `laravelcrm:update` advances the `db_version` marker to 2.7.2.
+
+### Restart the campaign queue workers
+
+Restart the campaign queue workers with the web deployment, so newly sent messages contain signed links. Set `APP_URL` to the public HTTPS URL, and use the same `APP_KEY` on the workers and the web servers. After the restart, open one click link from a worker-generated email and one from a worker-generated SMS through the public HTTPS hostname, and confirm each redirects to its intended destination. See [Email Marketing → Click tracking](/email-marketing#click-tracking) and [SMS Marketing → Click tracking](/sms-marketing#click-tracking).
+
+## Upgrading to 2.7.1
+
+A security patch release. CRM attachments could be stored on a public disk, and the legacy files component accepted any file type. **Before you deploy, follow [Secure CRM attachment storage before upgrading](#secure-crm-attachment-storage-before-upgrading)**, and set Livewire's temporary upload disk to a private disk first. The upgrade itself is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+If Composer has locked `livewire/livewire` below the new minimum (see [Livewire minimum raised](#livewire-minimum-raised)), add it to the update:
+
+```bash
+composer update venturedrake/laravel-crm livewire/livewire
+```
+
+### No migrations in 2.7.1
+
+2.7.1 adds no tables or columns. Run `laravelcrm:update` anyway: it advances the `db_version` marker, and without it the system check reports the database as behind the code.
+
+### New attachments disk key
+
+```php
+'attachments' => [
+    'disk' => env('LARAVEL_CRM_ATTACHMENTS_DISK') ?: 'local',
+],
+```
+
+It reaches an existing install through `mergeConfigFrom`, so you do not need to re-publish `config/laravel-crm.php`. New attachments from the Files tab and from the legacy files component are stored on this disk. An unset or blank value means `local`. Existing files keep downloading from the disk recorded on each row, so changing this key does not move them. See [Configuration → Attachments](/configuration#attachments) and [Files → Storage and Validation](/files#storage-and-validation).
+
+### Livewire minimum raised
+
+The package now requires `livewire/livewire` `^3.8.6|^4.4.8` (it was `^3.0|^4.0`). Both versions detect the MIME type from the staged bytes, including on remote disks, and the attachment rules rely on that. Composer refuses to install 2.7.1 alongside an older Livewire, so include `livewire/livewire` in the update if it is locked lower.
+
+### Legacy file uploads
+
+The legacy `LiveFiles` component now validates uploads like the Files tab does. It also wrote its upload activity to `causable_*` columns, which do not exist, instead of `causeable_*`, and called the Livewire 2 APIs `emit`, `dispatchBrowserEvent` and `notify`, which Livewire 3 removed. Both are fixed.
+
+### View changed in 2.7.1
+
+If you have published views into `resources/views/vendor/laravel-crm`, this release changes one:
+
+| View | What you miss if you keep the old copy |
+|---|---|
+| `livewire/files/file-related.blade.php` | Nothing functional. It now reads the size label from view data. The validation and private storage are PHP-only, so they apply even with a frozen copy |
+
+If you publish lang files, one key was added to `en` and `fa`: `file_upload_failed`, the message shown when an attachment cannot be written to the disk.
+
 ## Upgrading to 2.7.0
 
 A minor release. It adds [email campaign audiences](/email-marketing#audiences), [part payments on invoices](/invoices#payments), [pipeline stage ordering](/pipelines#managing-pipelines) and [paged boards](/pipelines#board-view), and fixes a [stored XSS](/security#stored-markup-escaping) in notes, task descriptions and PDF free text. It is a minor rather than a patch release because it adds a configuration key (`board.per_column`), new columns and new features. The upgrade is the usual
@@ -15,7 +135,7 @@ php artisan laravelcrm:update
 
 but **take a database backup first**. Five of its six migrations change existing rows and have no `down()`. Three rewrite invoice and lead data, two of them lossily (see the table), and the other two soft-delete rows. Only the email campaign audience migration can be rolled back. If you have published views, the XSS fix only reaches you once you re-publish the affected ones (see [Views to re-publish](#views-to-re-publish)).
 
-**Still on CRM 1.x?** Follow [Upgrading from v1](#upgrading-from-v1-go-straight-to-260) with `^2.7.0` in place of `^2.6.0`.
+**Still on CRM 1.x?** Follow [Upgrading from v1](#upgrading-from-v1-go-straight-to-260) with `^2.7.3` in place of `^2.6.0`. Then read the 2.7.1 notes and [Secure CRM attachment storage before upgrading](#secure-crm-attachment-storage-before-upgrading).
 
 ### Six migrations
 

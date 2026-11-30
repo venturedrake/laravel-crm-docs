@@ -112,7 +112,7 @@ Readable on the documents that already reference it, not choosable on new ones. 
 
 ## Searching & Filtering
 
-Searchable by `name`. Since 2.5.0 the products index also matches a [variation's](/product-variations) SKU, so searching for it finds the parent product. Filterable by `user_owner_id` and `labels.id`.
+Searchable by `name` and, since 2.7.3, the product's own SKU (`code`) ([#152](https://github.com/venturedrake/laravel-crm/issues/152)). Since 2.5.0 the products index also matches a [variation's](/product-variations) SKU, so searching for it finds the parent product. The SKU search still respects the owner filter. Filterable by `user_owner_id` and `labels.id`.
 
 ## Traits
 

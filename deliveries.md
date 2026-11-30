@@ -88,6 +88,8 @@ Since 2.7.0 line quantities changed on the delivery edit form are saved, and are
 
 Since 2.7.0 a delivery reads its reference and contact from its order, so the show page no longer prints them blank. An address left blank on the delivery form is not saved, even though the form prefills its country, and blanking an address on edit removes it ([#115](https://github.com/venturedrake/laravel-crm/issues/115)). The 2.7.0 upgrade soft-deletes the country-only addresses saved before, see the [Upgrade Guide](/upgrading#country-only-order-and-delivery-addresses-are-removed).
 
+Since 2.7.3 a delivery created from an order starts with the order's shipping address on the form ([#150](https://github.com/venturedrake/laravel-crm/issues/150)). Before, the shipping address started empty.
+
 ## Delivery Options
 
 Since 2.6.0 the `deliveries` keys in `config/laravel-crm.php` adjust how the two delivery dates appear. The defaults keep the current behaviour.
@@ -122,6 +124,8 @@ Deliveries are exported as PDF documents through `barryvdh/laravel-dompdf`, rend
 The template is resolved per record: the delivery's own `pdf_template` column when set, otherwise the default chosen for **delivery** under **Settings → Templates**, otherwise a PDF view the host has published and customised, otherwise `modern`. A **PDF template** select on the delivery create and edit form pins a template to the record; leaving it blank follows the Settings default.
 
 The **"From"** contact block on the themed templates is filled from **Settings → General → Document contact details**, or from a delivery-specific override — see [Settings](/settings#document-contact-details). `classic` renders no From block on deliveries.
+
+Since 2.7.3 all five delivery templates print the city, state and postcode on one line, reading the Address `code` column, and skip empty address lines. The expected delivery date uses the configured date format ([#151](https://github.com/venturedrake/laravel-crm/issues/151)). Before, the state and postcode were dropped and the date printed raw. A published `deliveries/pdf.blade.php` or `pdfs/*/delivery.blade.php` keeps the old output until you re-publish it. See the [Upgrade Guide](/upgrading#views-changed-in-273).
 
 ### Preview
 

@@ -63,9 +63,15 @@ $task = Task::create([
 $task->taskable()->associate($lead)->save();
 ```
 
+## Times and Timezones
+
+`start_at` and `due_at` come from `datetime-local` inputs and are stored as wall-clock time in the CRM timezone (the `timezone` setting under **Settings → General**). Since 2.7.3 `Task` casts both columns with `Casts\CrmLocalDateTime`, which reads them back in the CRM timezone (`Support\CrmTimezone`), so relative times such as "due in 2 hours" and the overdue badges are correct. The dashboard's upcoming and overdue tasks compare against the CRM clock too ([#154](https://github.com/venturedrake/laravel-crm/issues/154)).
+
+Before 2.7.3 the times were read in the app timezone, so on an install where the two timezones differ they were off by the difference. Stored data is not changed by the fix. See the [Upgrade Guide](/upgrading#task-times-are-read-in-the-crm-timezone).
+
 ## Reminders
 
-When `reminder_email` or `reminder_sms` is set, the `laravelcrm:reminders` command (scheduled every minute) sends the relevant notification before the task's `due_at` time.
+When `reminder_email` or `reminder_sms` is set, the `laravelcrm:reminders` command (scheduled every minute) sends the relevant notification before the task's `due_at` time. Since 2.7.3 the command reads its reminder window off the CRM clock, so task, call, meeting and lunch reminders fire on time when the CRM timezone differs from the app timezone.
 
 ## Traits
 

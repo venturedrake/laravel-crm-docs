@@ -133,6 +133,10 @@ Every role dropdown that can hand out a CRM role — user create, user edit, inv
 
 > **Note:** The `laravel-crm.users.sendinvite` route was removed in 2.4.0. It predates this flow and did none of the above. `route('laravel-crm.users.sendinvite')` now throws `RouteNotFoundException` — see the [Upgrade Guide](/upgrading#breaking-changes).
 
+## Importing
+
+Users can be imported from a CSV. The import's role dropdown is filtered like the others, see [Role escalation](#role-escalation). Since 2.7.3 the **Download sample CSV** button on the import page downloads the file ([#153](https://github.com/venturedrake/laravel-crm/issues/153)). Before, Livewire's `wire:navigate` fetched the CSV and replaced the page with it. A published `livewire/users/user-import.blade.php` keeps the old behaviour until you re-publish it. See the [Upgrade Guide](/upgrading#views-changed-in-273).
+
 ## Filters
 
 The users index filters on **role** and **CRM access**, backed by the `role_id` (array) and `crm_access` query-string parameters.

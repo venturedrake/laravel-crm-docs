@@ -163,6 +163,23 @@ Encrypt personal information in certain database fields as an added layer of pri
 |---|---|---|
 | `LARAVEL_CRM_ENCRYPT_DB_FIELDS` | `false` | Enable encryption of sensitive fields |
 
+## Attachments
+
+Since 2.7.1 new CRM attachments are stored on the disk named here. Use a private disk that every application node can reach.
+
+```php
+// Use a private disk shared by all application nodes for CRM attachments.
+'attachments' => [
+    'disk' => env('LARAVEL_CRM_ATTACHMENTS_DISK') ?: 'local',
+],
+```
+
+| Environment Variable | Default | Description |
+|---|---|---|
+| `LARAVEL_CRM_ATTACHMENTS_DISK` | `local` | Filesystem disk for new attachments. An unset or blank value means `local` |
+
+The key reaches an existing install through `mergeConfigFrom`, so you do not need to re-publish `config/laravel-crm.php`. Existing attachments keep downloading from the disk recorded on each row, so changing this key does not move them. Livewire's own temporary upload disk (`temporary_file_upload.disk` in `config/livewire.php`) must be private as well. See [Files → Storage and Validation](/files#storage-and-validation) and [Secure CRM attachment storage before upgrading](/upgrading#secure-crm-attachment-storage-before-upgrading).
+
 ## User Interface
 
 The CRM comes with a built-in user interface. Disable this if you want to build your own frontend.
