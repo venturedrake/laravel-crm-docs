@@ -72,6 +72,8 @@ These defaults are also used each time a user creates a new team when team suppo
 | `LARAVEL_CRM_TAX_NAME` | `Tax` | Label for tax on quotes/invoices |
 | `LARAVEL_CRM_TAX_RATE` | `null` | Default tax rate percentage |
 
+> **Note:** Since 2.7.5 activity timestamps in the activity feed and timeline use these date and time formats, in the CRM timezone. The `date_format` and `time_format` values under **Settings → General** take precedence over these config values. See [Activity → Timestamps](/activity#timestamps).
+
 ## Route Domain
 
 The full host the CRM is served from, e.g. `crm.yourdomain.com.au`. New in 2.6.0, and the recommended setting for a subdomain install.

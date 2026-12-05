@@ -17,6 +17,50 @@ Livewire stages a file on its temporary upload disk before the CRM validates the
 
 See [Files → Storage and Validation](/files#storage-and-validation) for what the CRM checks on each upload.
 
+## Upgrading to 2.7.5
+
+A bug-fix release. The upgrade from 2.7.4 is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+Coming from 2.7.3 or earlier? Read the [2.7.4 notes](#upgrading-to-274) too.
+
+### No migrations or config keys in 2.7.5
+
+This patch adds no migrations, config keys, assets or dependency changes. `laravelcrm:update` advances the `db_version` marker to 2.7.5.
+
+### Activity timestamps use the CRM timezone and date format
+
+The activity feed and the activity timeline on related records now show each activity's `created_at` in the CRM timezone (the `timezone` setting), formatted with the `date_format` and `time_format` settings ([#159](https://github.com/venturedrake/laravel-crm/issues/159)). Earlier releases showed the time in the app timezone, in a hard-coded `m/d/Y h:i A` format, so these timestamps now look different. Stored data is not changed. If you have published the activity views, re-publish them to get the fix (see [Views changed in 2.7.5](#views-changed-in-275)). See [Activity → Timestamps](/activity#timestamps).
+
+### Unallocated tasks save again
+
+The task owner and assignee selects send "Unallocated" as the ID `0`. Before 2.7.5 that value was saved as-is, and the `users` foreign key rejected it, so a task could not be saved as Unallocated ([#158](https://github.com/venturedrake/laravel-crm/issues/158)). `0`, or an empty value, is now stored as `null` on every task save path. Any other ID must exist in `users`, so an unknown ID now fails validation instead of hitting the foreign key. If you post to the task forms from your own code, send `0` or an empty value for Unallocated, not an ID that does not exist. See [Tasks → Owner and Assignee](/tasks#owner-and-assignee).
+
+### Views changed in 2.7.5
+
+If you have published views into `resources/views/vendor/laravel-crm`, this release changes these:
+
+| View | What you miss if you keep the old copy |
+|---|---|
+| `livewire/activities/activity-feed.blade.php`, `livewire/activities/activity-index.blade.php` | Activity timestamps in the CRM timezone and date format. A published copy keeps the app-timezone time in the hard-coded `m/d/Y h:i A` format |
+
+The Unallocated task fix is PHP-only, so it applies even if you keep frozen views.
+
+## Upgrading to 2.7.4
+
+A bug-fix release. The upgrade from 2.7.3 is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+It fixes the dashboard in host apps that use immutable dates. If the host calls `Date::use(CarbonImmutable::class)`, `now()` returns an immutable Carbon, and the dashboard chart's label loop never moved forward: the page hung, or threw a `#[\NoDiscard]` error on PHP 8.5. The loop now works with both mutable and immutable dates. This patch adds no migrations, config keys, views, assets or dependency changes, so there is nothing to publish. `laravelcrm:update` advances the `db_version` marker to 2.7.4.
+
 ## Upgrading to 2.7.3
 
 A bug-fix release. The upgrade from 2.7.2 is the usual
@@ -135,7 +179,7 @@ php artisan laravelcrm:update
 
 but **take a database backup first**. Five of its six migrations change existing rows and have no `down()`. Three rewrite invoice and lead data, two of them lossily (see the table), and the other two soft-delete rows. Only the email campaign audience migration can be rolled back. If you have published views, the XSS fix only reaches you once you re-publish the affected ones (see [Views to re-publish](#views-to-re-publish)).
 
-**Still on CRM 1.x?** Follow [Upgrading from v1](#upgrading-from-v1-go-straight-to-260) with `^2.7.3` in place of `^2.6.0`. Then read the 2.7.1 notes and [Secure CRM attachment storage before upgrading](#secure-crm-attachment-storage-before-upgrading).
+**Still on CRM 1.x?** Follow [Upgrading from v1](#upgrading-from-v1-go-straight-to-260) with `^2.7.5` in place of `^2.6.0`. Then read the 2.7.1 notes and [Secure CRM attachment storage before upgrading](#secure-crm-attachment-storage-before-upgrading).
 
 ### Six migrations
 

@@ -39,6 +39,16 @@ Activities are automatically created by models that use the `HasCrmActivities` t
 $lead->activities; // All activities on a lead's timeline
 ```
 
+## Timestamps
+
+Since 2.7.5 the activity feed and the activity timeline on related records show each activity's `created_at` through `Support\CrmTimezone::formatDateTime()` ([#159](https://github.com/venturedrake/laravel-crm/issues/159)). It converts the time to the CRM timezone (the `timezone` setting) and formats it with:
+
+- the `date_format` and `time_format` settings under **Settings → General**, then
+- `laravel-crm.date_format` and `laravel-crm.time_format` in config, then
+- the defaults `Y-m-d` and `g:i A`.
+
+Before 2.7.5 the time was shown in the app timezone, in a hard-coded `m/d/Y h:i A` format. Stored data is not changed. If you have published `livewire/activities/activity-feed.blade.php` or `livewire/activities/activity-index.blade.php`, the published copy keeps the old format until you re-publish it. See the [Upgrade Guide](/upgrading#activity-timestamps-use-the-crm-timezone-and-date-format).
+
 ## Permissions
 
 The `activities/*` route group is gated by `ActivityPolicy`, which maps onto the `create` / `view` / `edit` / `delete crm activities` permissions.

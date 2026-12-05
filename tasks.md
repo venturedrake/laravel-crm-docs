@@ -23,8 +23,8 @@ Tasks are assignable to-do items that can be attached to any CRM entity (leads, 
 | `reminder_sms` | `boolean` | Send an SMS reminder before the due date |
 | `taskable_type` | `string` | Polymorphic parent type |
 | `taskable_id` | `integer` | Polymorphic parent ID |
-| `user_owner_id` | `integer` | User responsible for the task |
-| `user_assigned_id` | `integer` | User the task is assigned to |
+| `user_owner_id` | `integer` | User responsible for the task. `null` means Unallocated |
+| `user_assigned_id` | `integer` | User the task is assigned to. `null` means Unallocated |
 
 > **Note:** Before 2.7.0 task descriptions were echoed unescaped, so a description containing markup ran script for every user who opened the record. They are now escaped with line breaks kept. A published `livewire/tasks/task-item.blade.php` keeps the old behaviour until you re-publish it. See [Security → Stored Markup Escaping](/security#stored-markup-escaping).
 
@@ -62,6 +62,12 @@ $task = Task::create([
 
 $task->taskable()->associate($lead)->save();
 ```
+
+## Owner and Assignee
+
+The owner and assignee selects list the CRM users plus **Unallocated**. A select cannot send `null`, so Unallocated is sent as the ID `0` (`Support\UserOption::UNALLOCATED`). `UserOption::id()` turns `0`, or an empty value, into `null` before the task is saved, on every save path: `TaskService`, `TaskEdit`, `TaskItem`, `TaskRelated` and `HasTaskCommon`. Any other ID must pass `exists:users,id`, so an unknown ID fails validation instead of hitting the `users` foreign key. When a task has no owner or assignee, the edit forms preselect Unallocated.
+
+Before 2.7.5 the `0` was saved as-is and the foreign key rejected it, so a task could not be saved as Unallocated ([#158](https://github.com/venturedrake/laravel-crm/issues/158)). See the [Upgrade Guide](/upgrading#unallocated-tasks-save-again).
 
 ## Times and Timezones
 

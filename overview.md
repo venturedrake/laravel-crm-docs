@@ -23,7 +23,7 @@ The CRM interface uses a responsive layout with sidebar navigation:
 The sidebar navigation is organized into the following sections:
 
 ### Sales Pipeline
-- **Dashboard** — Overview with summary cards showing totals for leads, deals, people, and organisations.
+- **Dashboard** — Overview with summary cards showing totals for leads, deals, people, and organisations. Since 2.7.4 the dashboard chart also works in host apps that use immutable dates (`Date::use(CarbonImmutable::class)`).
 - **Leads** — Manage unqualified prospects (list and board views).
 - **Deals** — Track qualified opportunities through pipeline stages (list and board views).
 - **Quotes** — Create and manage quotes linked to deals (list and board views).
