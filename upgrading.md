@@ -17,6 +17,65 @@ Livewire stages a file on its temporary upload disk before the CRM validates the
 
 See [Files → Storage and Validation](/files#storage-and-validation) for what the CRM checks on each upload.
 
+## Upgrading to 2.7.6
+
+A bug-fix release, with a behaviour change for installs connected to Xero. The upgrade from 2.7.5 is the usual
+
+```bash
+composer update venturedrake/laravel-crm
+php artisan laravelcrm:update
+```
+
+Coming from 2.7.4 or earlier? Read the [2.7.5 notes](#upgrading-to-275) too.
+
+### No migrations in 2.7.6
+
+This patch adds no migrations or assets. It adds one config key, `xero.require_push`. `laravelcrm:update` advances the `db_version` marker to 2.7.6.
+
+### Invoices and purchase orders are saved only if Xero accepts them
+
+With Xero connected, a new invoice or purchase order is now sent to Xero inside the save transaction. If Xero rejects it, or cannot be reached, nothing is saved (not even a person or organisation typed in on the form) and the form shows why. An organisation with no Xero contact is refused before Xero is called, and **a new organisation has no Xero contact** until the contacts sync links it. If the CRM save fails after Xero accepted the document, it is voided in Xero. Earlier releases saved the document, then said it could not be saved, so a retry made a duplicate. See [Xero → Pushing Invoices and Purchase Orders](/xero#pushing-invoices-and-purchase-orders).
+
+To keep saving documents that Xero rejects, set `LARAVEL_CRM_XERO_REQUIRE_PUSH=false`. The new key reaches an existing install through `mergeConfigFrom`, so you do not need to re-publish `config/laravel-crm.php`:
+
+```php
+'xero' => [
+    'require_push' => env('LARAVEL_CRM_XERO_REQUIRE_PUSH', true),
+],
+```
+
+### The Xero invoice setting now does something
+
+**Create Invoices** (`xero_invoices`) now decides whether invoices are pushed, and the new **Create Purchase Orders** (`xero_purchase_orders`) does the same for purchase orders. A setting that was never saved counts as on. The invoice toggle used to have no effect and showed off until saved, so **if you saved the Xero settings page with it off, invoices stop being pushed after this upgrade.** Check both toggles. See [Xero → Sync Settings](/xero#sync-settings).
+
+### Item codes
+
+A line whose product is not linked to a Xero item is now sent without an `ItemCode`. Earlier releases sent the CRM product code, and Xero rejected the whole document when it had no item with that code. See [Xero → Line Items](/xero#line-items).
+
+### Finding documents that never reached Xero
+
+On 2.7.0 to 2.7.5 a document Xero rejected was still saved, with no Xero record. This lists the invoices created since Xero was last connected that have none. For purchase orders, swap in `crm_purchase_orders`, `crm_xero_purchase_orders` and `purchase_order_id`:
+
+```sql
+SELECT i.id, i.invoice_id, i.number, i.organization_id, i.total / 100 AS total, i.created_at
+FROM crm_invoices i
+LEFT JOIN crm_xero_invoices xi ON xi.invoice_id = i.id AND xi.deleted_at IS NULL
+WHERE xi.id IS NULL
+  AND i.deleted_at IS NULL
+  AND i.created_at >= (SELECT MIN(created_at) FROM xero_tokens);
+```
+
+The Xero package's `xero_tokens` table has no `crm_` prefix. If you disconnected and reconnected, use the date you first connected instead of the subquery. Check each one in Xero before you delete or re-create it: it may already have been saved again, as a duplicate.
+
+### Views changed in 2.7.6
+
+If you have published views into `resources/views/vendor/laravel-crm`, this release changes these:
+
+| View | What you miss if you keep the old copy |
+|---|---|
+| `livewire/invoices/invoice-create.blade.php`, `livewire/purchase-orders/purchase-order-create.blade.php` | The reason Xero rejected the document. Nothing is saved either way, but an old copy shows no message, so Save seems to do nothing |
+| `livewire/settings/integrations/xero/xero-connect.blade.php` | The Create Purchase Orders toggle. Purchase orders are still pushed, since an unsaved setting counts as on |
+
 ## Upgrading to 2.7.5
 
 A bug-fix release. The upgrade from 2.7.4 is the usual
